@@ -1,5 +1,7 @@
 /** Public YouTube metadata collector. No persistence, scheduler, or credential provisioning. */
+// The legacy handle is a stable storage key, not an identity proof or lookup.
 export const CHANNEL_HANDLES = Object.freeze(['@bunimediahub']);
+export const CHANNEL_IDS = Object.freeze({'@bunimediahub':'UCaBgjewoZ02q5fdMSYA2icQ'});
 const BASE = 'https://www.googleapis.com/youtube/v3/';
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
@@ -44,13 +46,14 @@ export async function collectSnapshot({apiKey, fetchImpl=globalThis.fetch, sleep
   }
   const channels=[], videos=[];
   for(const handle of CHANNEL_HANDLES) {
-    const result=await get('channels',{part:'snippet,contentDetails,statistics',forHandle:handle,maxResults:1,fields:'items(id,snippet(title,customUrl),contentDetails/relatedPlaylists/uploads,statistics(viewCount,videoCount))'});
+    const pinnedId=CHANNEL_IDS[handle];
+    if(expectedChannelIds[handle]&&expectedChannelIds[handle]!==pinnedId) fail('channel_identity_changed');
+    const result=await get('channels',{part:'snippet,contentDetails,statistics',id:pinnedId,maxResults:1,fields:'items(id,snippet(title,customUrl),contentDetails/relatedPlaylists/uploads,statistics(viewCount,videoCount))'});
     if(result.items.length!==1) fail('channel_not_resolved');
     const c=result.items[0], channelId=c.id, playlistId=c.contentDetails?.relatedPlaylists?.uploads;
     if(!CHANNEL_ID.test(channelId??'')||typeof playlistId!=='string'||!/^[A-Za-z0-9_-]{10,64}$/.test(playlistId)) fail('invalid_channel_identity');
-    const returnedHandle=c.snippet?.customUrl;
-    if(returnedHandle&&String(returnedHandle).replace(/^@/,'').toLowerCase()!==handle.slice(1)) fail('channel_handle_mismatch');
-    if(expectedChannelIds[handle]&&expectedChannelIds[handle]!==channelId) fail('channel_identity_changed');
+    // A rebrand may change customUrl; only the immutable channel ID proves identity.
+    if(channelId!==pinnedId) fail('channel_identity_changed');
     if(channels.some(x=>x.id===channelId)) fail('duplicate_channel_identity');
     const ids=new Set();let token;const tokens=new Set();
     for(let page=0;page<maxPages;page++) {
@@ -82,4 +85,5 @@ export async function collectSnapshot({apiKey, fetchImpl=globalThis.fetch, sleep
   const snapshot={schemaVersion:1,observedAtUtc,expiresAtUtc,observedAtSingapore:sgt(observedAtUtc),dateUtc:observedAtUtc.slice(0,10),dateSingapore:sgt(observedAtUtc).slice(0,10),timeZone:'Asia/Singapore',source:'YouTube Data API v3 public metadata',collection:{complete:true,requestCount:requests},channels,videos:videos.sort((a,b)=>a.id.localeCompare(b.id)),malfoid:{approvedVideoIds:approved,missingVideoIds:missingIds,status:!approved.length?'awaiting_approved_roster':missingIds.length?'incomplete_roster':'observed',reviewCandidates:videos.filter(v=>v.malfoidCandidate&&!v.malfoidApproved).map(v=>v.id)}};
   return snapshot;
 }
+
 
