@@ -1,4 +1,4 @@
-import {collectSnapshot} from './youtube.mjs';
+import {collectSnapshot,CollectionError} from './youtube.mjs';
 import {pathToFileURL} from 'node:url';
 const ORIGIN='https://terminal.alignmentlab.com';
 const AUDIENCE=ORIGIN+'/collector';
@@ -26,6 +26,13 @@ export async function run({env=process.env,fetchImpl=fetch,collect=collectSnapsh
  if(!['collected','already_collected'].includes(saved.status))throw new Error('snapshot_not_saved');
  return {status:saved.status};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
- try {const result=await run();console.log(result.status);}catch {console.error('Collection failed. Check workflow configuration and source availability.');process.exitCode=1;}
+// Never print exception bodies, upstream headers, tokens, URLs, or stack traces.
+const SAFE_CODES=new Set(['oidc_unavailable','invalid_oidc_endpoint','oidc_failed','invalid_oidc_token','terminal_request_failed','terminal_not_ready','youtube_key_missing','snapshot_not_saved','credential_missing','fetch_unavailable','invalid_roster','invalid_limits','request_budget_exceeded','upstream_network_error','upstream_forbidden','upstream_http_error','invalid_upstream_json','invalid_upstream_response','channel_not_resolved','invalid_channel_identity','channel_identity_changed','duplicate_channel_identity','pagination_limit_exceeded','invalid_pagination','video_identity_mismatch']);
+export function safeFailureCode(error) {
+ const code=error instanceof CollectionError?error.code:error instanceof Error?error.message:null;
+ return SAFE_CODES.has(code)?code:'unexpected_error';
 }
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
+ try {const result=await run();console.log(result.status);}catch (error) {console.error('Collection failed: '+safeFailureCode(error)+'. Check workflow configuration and source availability.');process.exitCode=1;}
+}
+
