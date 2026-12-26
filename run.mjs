@@ -27,7 +27,7 @@ export async function run({env=process.env,fetchImpl=fetch,collect=collectSnapsh
  return {status:saved.status};
 }
 // Never print exception bodies, upstream headers, tokens, URLs, or stack traces.
-const SAFE_CODES=new Set(['oidc_unavailable','invalid_oidc_endpoint','oidc_failed','invalid_oidc_token','terminal_request_failed','terminal_not_ready','youtube_key_missing','snapshot_not_saved','credential_missing','fetch_unavailable','invalid_roster','invalid_limits','request_budget_exceeded','upstream_network_error','upstream_forbidden','upstream_http_error','invalid_upstream_json','invalid_upstream_response','channel_not_resolved','invalid_channel_identity','channel_identity_changed','duplicate_channel_identity','pagination_limit_exceeded','invalid_pagination','video_identity_mismatch']);
+const SAFE_CODES=new Set(['oidc_unavailable','invalid_oidc_endpoint','oidc_failed','invalid_oidc_token','terminal_request_failed','terminal_not_ready','youtube_key_missing','snapshot_not_saved','credential_missing','fetch_unavailable','invalid_roster','invalid_limits','request_budget_exceeded','upstream_network_error','upstream_forbidden','upstream_http_error','invalid_upstream_json','invalid_upstream_response','channel_not_resolved','invalid_channel_identity','channel_identity_changed','duplicate_channel_identity','pagination_limit_exceeded','invalid_pagination','video_identity_mismatch','unrequested_video','duplicate_video','invalid_video_channel_id']);
 export function safeFailureCode(error) {
  const code=error instanceof CollectionError?error.code:error instanceof Error?error.message:null;
  return SAFE_CODES.has(code)?code:'unexpected_error';

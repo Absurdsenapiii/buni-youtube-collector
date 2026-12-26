@@ -70,7 +70,14 @@ export async function collectSnapshot({apiKey, fetchImpl=globalThis.fetch, sleep
       const response=await get('videos',{part:'snippet,statistics',id:batch.join(','),fields:'items(id,snippet(title,publishedAt,channelId),statistics(viewCount,commentCount,likeCount))'});
       const seen=new Set();
       for(const v of response.items) {
-        if(!allowed.has(v.id)||seen.has(v.id)||v.snippet?.channelId!==channelId) fail('video_identity_mismatch');seen.add(v.id);
+        if(!allowed.has(v.id)) fail('unrequested_video');
+        if(seen.has(v.id)) fail('duplicate_video');
+        if(!CHANNEL_ID.test(v.snippet?.channelId??'')) fail('invalid_video_channel_id');
+        seen.add(v.id);
+        // Uploads can reference a video attributed to another channel (e.g. a collaboration).
+        // Do not ingest its metadata or counts. The existing unavailableVideoIds
+        // accounting marks the requested ID as unavailable, including for approved rosters.
+        if(v.snippet.channelId!==channelId) continue;
         const title=safeText(v.snippet.title,500);
         channelVideos.push({id:v.id,channelId,title,publishedAt:/^\d{4}-\d\d-\d\dT/.test(v.snippet.publishedAt??'')?safeText(v.snippet.publishedAt,30):null,url:`https://www.youtube.com/watch?v=${v.id}`,viewCount:count(v.statistics?.viewCount),commentCount:count(v.statistics?.commentCount),likeCount:count(v.statistics?.likeCount),malfoidCandidate:/\bmalfoid\b/i.test(title),malfoidApproved:approved.includes(v.id)});
       }
