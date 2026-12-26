@@ -1,7 +1,7 @@
 # BMH public YouTube collector
 
 Active public-data integration for https://terminal.alignmentlab.com.
-Only the original Buni Media Hub / Bunnywood Studios channel (UCaBgjewoZ02q5fdMSYA2icQ) is collected, using its immutable channel ID. The historical @bunimediahub snapshot key is retained for compatibility with existing history; it is no longer used to resolve identity. Sidequest is paused.
+Only the original Buni Media Hub / Bunnywood Studios channel (UCaBgjewoZ02q5fdMSYA2icQ) is collected, using its immutable channel ID. The historical @bunimediahub snapshot key is retained for compatibility with existing history; it is no longer used to resolve identity. Sidequest is paused. Requested playlist videos attributed to a different valid channel ID are excluded from collection and explicitly marked unavailable; unrequested, duplicate or malformed video responses still fail closed.
 
 The collector reads official YouTube Data API v3 public channel/video counts. It does not read private Analytics, comment text, or viewer identities. Malfoid titles are review candidates, not an approved roster. No derived engagement scores, summed views, growth calculations, or population ratios are emitted.
 
